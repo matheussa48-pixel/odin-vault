@@ -3,7 +3,7 @@ import time
 import uuid
 import psycopg2
 from psycopg2.extras import RealDictCursor
-from flask import Flask, request, jsonify, send_from_directory
+from flask import Flask, request, jsonify, send_from_directory, render_template
 from werkzeug.utils import secure_filename
 from supabase import create_client, Client
 
@@ -50,7 +50,7 @@ def init_db():
                     criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 );
             """)
-            # Garante que a coluna arquivo_path existe caso a tabela já existisse
+            # Garante que as colunas de arquivo existem caso a tabela já existisse
             cur.execute("""
                 ALTER TABLE conteudos
                 ADD COLUMN IF NOT EXISTS arquivo_path TEXT DEFAULT '';
@@ -73,7 +73,7 @@ def upload_arquivo_supabase(file_storage) -> tuple[str, str]:
     if not nome_original:
         nome_original = f"arquivo_{int(time.time())}.bin"
 
-    # Evita sobrescrever ficheiros com o mesmo nome (ex.: app.apk ou backup.zip)
+    # Evita sobrescrever ficheiros com o mesmo nome
     nome_unico = f"{int(time.time())}_{uuid.uuid4().hex[:8]}_{nome_original}"
     conteudo_bytes = file_storage.read()
     content_type = file_storage.mimetype or "application/octet-stream"
@@ -97,6 +97,8 @@ except Exception as e:
 
 @app.route("/")
 def index():
+    if os.path.exists(os.path.join("templates", "app.html")):
+        return render_template("app.html")
     if os.path.exists("app.html"):
         return send_from_directory(".", "app.html")
     return jsonify({"status": "ok", "servico": "Odin Vault API"})
